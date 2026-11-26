@@ -9,12 +9,14 @@ const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
 const dns = require('dns');
+const cors = require('cors');
 
 // Forzar la resolución de DNS a IPv4, una solución común para problemas de red en la nube (ESOCKET)
 dns.setDefaultResultOrder('ipv4first');
 
 const app = express();
 const saltRounds = 10;
+app.use(cors());
 
 // Configuración de Multer para subir fotos de reparación
 const storage = multer.diskStorage({
@@ -43,8 +45,9 @@ const db = mysql.createPool({
     password: process.env.DB_PASSWORD, 
     database: process.env.DB_DATABASE,
     port: process.env.DB_PORT,
-    ssl: {
-        ca: fs.readFileSync(path.join(__dirname, 'isrgrootx1.pem'))
+        ssl: {
+        minVersion: 'TLSv1.2',
+        rejectUnauthorized: false // <-- Ignora la validación del certificado
     },
     waitForConnections: true,
     connectionLimit: 10,
@@ -54,12 +57,12 @@ const db = mysql.createPool({
 // Verificamos la conexión al iniciar
 db.getConnection((err, connection) => {
     if (err) {
-        // Mostramos el error real para un mejor diagnóstico en producción
-        console.error('❌ No se pudo conectar a la base de datos. Error detallado:', err);
-        throw err; // Detenemos la aplicación si no hay BD
+        console.error('⚠️ Advertencia: No se pudo conectar a la base de datos. El servidor seguirá corriendo con datos de prueba.', err.message);
+        // throw err; // <-- COMENTA O BORRA ESTA LÍNEA
+    } else {
+        console.log('✅ Conectado exitosamente a la base de datos en la nube.');
+        connection.release();
     }
-    console.log('✅ Conectado exitosamente a la base de datos en la nube.');
-    connection.release();
 });
 
 // Configuración del almacenamiento de sesión en la base de datos
@@ -144,35 +147,73 @@ app.post('/procesar_registro', async (req, res) => {
     }
 });
 
-// Ruta para el inicio de sesión
-app.post('/login', (req, res) => {
+// Ruta TEMPORAL para el inicio de sesión (Mock para pruebas sin BD)
+app.post('/api/login', (req, res) => {
     const { identificador, password } = req.body;
 
-    const sql = "SELECT * FROM usuarios WHERE (username = ? OR contacto = ?)";
-    
-    db.query(sql, [identificador, identificador], async (err, results) => {
-        if (err) {
-            console.error("Error en la consulta de login:", err);
-            // Esto evita que el servidor se caiga y da una respuesta amigable
-            return res.status(500).send('<h1>Error interno del servidor. Por favor, intenta más tarde.</h1>');
-        }
+    // Simulamos un usuario admin y una contraseña (puedes cambiar los valores)
+    if (identificador === 'admin@techshop.com' && password === 'admin123') {
+        // Si las credenciales son correctas, respondemos con un JSON de éxito
+        req.session.userId = 1; // Simulamos el ID de sesión
+        req.session.username = 'AdminTest';
+        res.json({ success: true, message: 'Autenticación exitosa', user: 'AdminTest' });
+    } else {
+        // Si son incorrectas, devolvemos un error 401 (No autorizado)
+        res.status(401).json({ success: false, message: 'Credenciales incorrectas' });
+    }
+});
 
-        if (results.length > 0) {
-            const user = results[0];
-            // Comparar contraseña ingresada con la encriptada en la BD
-            const match = await bcrypt.compare(password, user.password);
-            
-            if (match) {
-                req.session.userId = user.id;
-                req.session.username = user.username;
-                res.redirect('/index.html');
-            } else {
-                res.send('<h1>Error: Usuario o contraseña incorrectos</h1><a href="iniciosesion.html">Volver a intentar</a>');
-            }
-        } else {
-            res.send('<h1>Error: Usuario o contraseña incorrectos</h1><a href="iniciosesion.html">Volver a intentar</a>');
-        }
+// Ruta Mock para registro (sin BD)
+app.post('/api/registro', (req, res) => {
+    const { nombre_completo } = req.body;
+    // Simulamos que guardó en la base de datos y responde éxito
+    res.json({ success: true, message: 'Usuario registrado correctamente', nombre: nombre_completo });
+});
+// Ruta Mock para solicitudes de reparación
+app.post('/api/solicitar-reparacion', (req, res) => {
+    // Simulamos que recibimos los datos (dispositivo, modelo, falla)
+    console.log("Solicitud de reparación recibida (Mock):", req.body);
+    
+    // Generamos un ID de orden aleatorio de 4 dígitos
+    const orderId = Math.floor(1000 + Math.random() * 9000); 
+    
+    res.json({ 
+        success: true, 
+        message: 'Solicitud enviada con éxito', 
+        id: orderId 
     });
+});
+
+// Ruta Mock para obtener solicitudes de reparación en el Admin
+app.get('/api/admin/reparaciones', (req, res) => {
+    res.json([
+        { id: 1, nombre_completo: 'Pablo Ramirez', tipo_dispositivo: 'Celular', descripcion_falla: 'Pantalla rota', estado: 'Pendiente', tipo_pedido: 'Reparación' },
+        { id: 2, nombre_completo: 'Karla Zarco', tipo_dispositivo: 'Laptop', descripcion_falla: 'No enciende', estado: 'En Proceso', tipo_pedido: 'Mantenimiento' },
+        { id: 3, nombre_completo: 'Angel Gonzalez', tipo_dispositivo: 'Tablet', descripcion_falla: 'Batería dura poco', estado: 'Listo', tipo_pedido: 'Reacondicionamiento' }
+    ]);
+});
+
+// Ruta Mock para obtener el perfil del usuario
+app.get('/api/perfil', (req, res) => {
+    res.json({
+        nombre_completo: 'Pablo Ramirez',
+        username: 'Pablo123',
+        contacto: 'Pablo123@prueba.com',
+        pais: 'Mexico',
+        ciudad: 'CDMX',
+        calle: 'Av. Siempre Viva',
+        numero_ext: '742',
+        colonia: 'Centro',
+        codigo_postal: '06000'
+    });
+});
+
+// Ruta Mock para obtener el carrito de compras
+app.get('/api/carrito', (req, res) => {
+    res.json([
+        { id: 1, nombre: 'Samsung Galaxy A56', precio: 3499, cantidad: 1, imagen: '' },
+        { id: 3, nombre: 'MacBook Pro 13" M2', precio: 19999, cantidad: 1, imagen: '' }
+    ]);
 });
 
 // Ruta para verificar el estado de la sesión desde el frontend
@@ -291,20 +332,16 @@ app.get('/api/mis-reparaciones', (req, res) => {
     });
 });
 
-// Ruta para obtener el catálogo de productos
+// Ruta para obtener el catálogo de productos (MODO PRUEBA)
 app.get('/api/productos', (req, res) => {
-    const sql = `
-        SELECT p.*, AVG(c.puntuacion) as rating_avg, COUNT(c.id) as rating_count
-        FROM productos p
-        LEFT JOIN calificaciones c ON p.id = c.producto_id
-        GROUP BY p.id`;
-    db.query(sql, (err, results) => {
-        if (err) {
-            console.error('Error obteniendo productos:', err);
-            return res.status(500).json({ error: 'Error en la base de datos' });
-        }
-        res.json(results);
-    });
+    res.json([
+        { id: 1, categoria: 'celulares', nombre: 'Samsung Galaxy A56', estado: 'excelente', precio: 3499, imagen: '' },
+        { id: 2, categoria: 'celulares', nombre: 'iPhone 14', estado: 'bueno', precio: 12999, imagen: '' },
+        { id: 3, categoria: 'laptops', nombre: 'MacBook Pro 13" M2', estado: 'bueno', precio: 19999, imagen: '' },
+        { id: 4, categoria: 'audifonos', nombre: 'AirPods Pro 2', estado: 'excelente', precio: 4799, imagen: '' },
+        { id: 5, categoria: 'tablets', nombre: 'iPad Air 5ta Gen', estado: 'excelente', precio: 12999, imagen: '' },
+        { id: 6, categoria: 'laptops', nombre: 'Lenovo ThinkPad T14', estado: 'excelente', precio: 14999, imagen: '' }
+    ]);
 });
 
 // Ruta para obtener productos recomendados para el index
