@@ -216,6 +216,14 @@ app.get('/api/carrito', (req, res) => {
     ]);
 });
 
+// Servir archivos estáticos de React
+app.use(express.static(path.join(__dirname, 'client/dist')));
+
+// Cualquier ruta no manejada por la API, la maneja React Router
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'client/dist', 'index.html'));
+});
+
 // Ruta para verificar el estado de la sesión desde el frontend
 app.get('/api/user-status', (req, res) => {
     // Evitar que el navegador guarde en caché el estado de la sesión
