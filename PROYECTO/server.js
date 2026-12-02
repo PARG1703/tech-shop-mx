@@ -219,8 +219,8 @@ app.get('/api/carrito', (req, res) => {
 // Servir archivos estáticos de React
 app.use(express.static(path.join(__dirname, 'client/dist')));
 
-// Cualquier ruta no manejada por la API, la maneja React Router
-app.get('*', (req, res) => {
+// Ruta comodín actualizada para Express 5
+app.get('/*splat', (req, res) => {
     res.sendFile(path.join(__dirname, 'client/dist', 'index.html'));
 });
 
