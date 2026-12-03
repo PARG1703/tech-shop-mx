@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../services/api'; // <-- CRUCIAL
+import { api } from '../services/api';
 
 const Login = () => {
   const [identificador, setIdentificador] = useState('');
@@ -8,14 +8,9 @@ const Login = () => {
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
-        // Guardamos un estado de sesión simulado en el navegador
-      localStorage.setItem('usuarioTechShop', 'AdminTest'); 
-      
-      // Redirigimos al usuario a la página de inicio
-      navigate('/'); 
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); // <-- ESTO EVITA QUE LA PÁGINA SE RECARGUE
+    e.preventDefault(); // DETIENE LA RECARGA NATIVA DE HTML
     setError(null);
     setCargando(true);
 
@@ -24,10 +19,10 @@ const Login = () => {
         identificador,
         password
       });
-      console.log("Respuesta del servidor:", respuesta.data);
+      
+      localStorage.setItem('usuarioTechShop', 'AdminTest'); 
       navigate('/'); 
     } catch (err) {
-      console.error("Error de autenticación:", err);
       setError("Credenciales incorrectas o error de servidor.");
     } finally {
       setCargando(false);
@@ -41,7 +36,7 @@ const Login = () => {
         
         {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
 
-        {/* OJO AQUÍ: El onSubmit y el type="submit" son obligatorios */}
+        {/* AQUÍ ESTÁ LA MAGIA: onSubmit evita que la página se recargue */}
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Usuario o Correo:</label>
@@ -63,6 +58,7 @@ const Login = () => {
             />
           </div>
 
+          {/* type="submit" es vital para que el onSubmit se dispare */}
           <button type="submit" className="btn-submit" disabled={cargando}>
             {cargando ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
