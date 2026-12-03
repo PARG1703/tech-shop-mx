@@ -64,7 +64,7 @@ const Login = () => {
           </div>
 
           <button type="submit" className="btn-submit" disabled={cargando}>
-            {cargando ? 'Verificando...' : 'Entrar'}
+            {cargando ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
         </form>
 
