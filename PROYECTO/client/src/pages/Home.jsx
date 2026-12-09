@@ -1,25 +1,29 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../services/api'; // <-- Importamos Axios
 
 const Home = () => {
-  // Datos de prueba basados en tus productos reales
-  const productosRecomendados = [
-    {
-      id: 1,
-      nombre: 'OPPO Reno 8 - 5G',
-      estado: 'Excelente Estado',
-      descripcion: 'Smartphone Gamma Alta. Reacondicionado, 256GB, libre de fábrica.',
-      precio: 5499,
-      imagen: 'https://via.placeholder.com/300x300?text=OPPO+Reno+8' // Imagen temporal
-    },
-    {
-      id: 2,
-      nombre: 'SAMSUNG A56',
-      estado: 'Excelente Estado',
-      descripcion: 'Smartphone Gamma Media. Reacondicionado 128GB, libre de fábrica.',
-      precio: 3499,
-      imagen: 'https://via.placeholder.com/300x300?text=Samsung+A56' // Imagen temporal
-    }
-  ];
+  const [recomendados, setRecomendados] = useState([]);
+
+  useEffect(() => {
+    const cargarRecomendados = async () => {
+      try {
+        const res = await api.get('/productos');
+        // Tomamos solo los primeros 4 productos para recomendarlos
+        setRecomendados(res.data.slice(0, 4)); 
+      } catch (error) {
+        console.error("Error al cargar recomendados:", error);
+      }
+    };
+    cargarRecomendados();
+  }, []);
+
+  // Función para arreglar la ruta de las imágenes
+  const getImageUrl = (img) => {
+    if (!img) return 'https://via.placeholder.com/300x300?text=Sin+Imagen';
+    if (img.startsWith('http')) return img;
+    return `http://localhost:3000/img/${img}`;
+  };
 
   return (
     <div className="home-container">
@@ -38,20 +42,26 @@ const Home = () => {
         <h2>Catálogo de Recomendados</h2>
         
         <div className="products-grid">
-          {productosRecomendados.map((producto) => (
-            <div key={producto.id} className="product-card">
-              <img src={producto.imagen} alt={producto.nombre} className="product-image" />
-              <div className="product-info">
-                <h3>{producto.nombre}</h3>
-                <span className="badge-estado">{producto.estado}</span>
-                <p className="product-desc">{producto.descripcion}</p>
-                <div className="product-footer">
-                  <span className="product-price">${producto.precio}</span>
-                  <button className="btn btn-small">Detalles</button>
+          {recomendados.length > 0 ? (
+            recomendados.map((producto) => (
+              <div key={producto.id} className="product-card">
+                <img src={getImageUrl(producto.imagen)} alt={producto.nombre} className="product-image" />
+                <div className="product-info">
+                  <span className={`badge-estado ${producto.estado}`}>
+                    {producto.estado.charAt(0).toUpperCase() + producto.estado.slice(1)}
+                  </span>
+                  <h3>{producto.nombre}</h3>
+                  <p className="product-desc">{producto.descripcion}</p>
+                  <div className="product-footer">
+                    <span className="product-price">${Number(producto.precio).toLocaleString('es-MX')}</span>
+                    <Link to="/catalogo" className="btn btn-small">Ver Detalles</Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          ) : (
+            <p style={{ textAlign: 'center', width: '100%' }}>Aún no hay productos en la base de datos.</p>
+          )}
         </div>
       </section>
     </div>

@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import toast from 'react-hot-toast';
 
 const Registro = () => {
   const navigate = useNavigate();
+  
+  // 1. Agregamos confirmPassword y los estados que faltaban
   const [formData, setFormData] = useState({
     contacto: '',
     nombre_completo: '',
     username: '',
     pais: '',
     ciudad: '',
-    password: ''
+    password: '',
+    confirmPassword: ''
   });
+  
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
@@ -21,15 +26,26 @@ const Registro = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validaciones de seguridad
+    if (formData.password !== formData.confirmPassword) {
+        return setError("Las contraseñas no coinciden. Por favor, verifica.");
+    }
+    if (formData.password.length < 6) {
+        return setError("La contraseña debe tener al menos 6 caracteres.");
+    }
+    
     setCargando(true);
     setError(null);
 
     try {
-      await api.post('/registro', formData);
-      alert('¡Registro exitoso! Ahora puedes iniciar sesión.');
+      // Enviamos los datos al backend (ignoramos confirmPassword en el envío)
+      const { confirmPassword, ...datosEnvio } = formData;
+      await api.post('/registro', datosEnvio);
+      toast.success('¡Registro exitoso! Ahora puedes iniciar sesión.');
       navigate('/login');
     } catch (err) {
-      setError("Error al registrar. Intenta de nuevo.");
+      setError("Error al registrar. El usuario o correo podrían ya existir.");
     } finally {
       setCargando(false);
     }
@@ -41,7 +57,7 @@ const Registro = () => {
         <h2>Crear Cuenta</h2>
         <p className="login-subtitle">Completa los datos para registrarte</p>
         
-        {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
+        {error && <div style={{ color: 'red', marginBottom: '1rem', fontWeight: 'bold' }}>{error}</div>}
 
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="form-row">
@@ -74,6 +90,12 @@ const Registro = () => {
           <div className="form-group">
             <label>Contraseña:</label>
             <input type="password" name="password" onChange={handleChange} required />
+          </div>
+
+          {/* NUEVO CAMPO DE CONFIRMACIÓN */}
+          <div className="form-group">
+            <label>Confirmar Contraseña:</label>
+            <input type="password" name="confirmPassword" onChange={handleChange} placeholder="Repite tu contraseña" required />
           </div>
 
           <button type="submit" className="btn-submit" disabled={cargando}>

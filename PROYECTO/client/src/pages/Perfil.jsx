@@ -1,55 +1,70 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { useNavigate } from 'react-router-dom';
 
 const Perfil = () => {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const cargarPerfil = async () => {
       try {
         const respuesta = await api.get('/perfil');
         setUsuario(respuesta.data);
-        setCargando(false);
       } catch (error) {
         console.error("Error al cargar perfil:", error);
+      } finally {
         setCargando(false);
       }
     };
     cargarPerfil();
   }, []);
 
-  if (cargando) return <h2 style={{ textAlign: 'center', marginTop: '2rem' }}>Cargando perfil...</h2>;
-  if (!usuario) return <h2 style={{ textAlign: 'center', marginTop: '2rem', color: 'red' }}>No hay sesión activa.</h2>;
+  const handleLogout = () => {
+    localStorage.removeItem('usuarioTechShop');
+    localStorage.removeItem('rolTechShop');
+    navigate('/');
+    window.location.reload();
+  };
+
+  if (cargando) return <h2 style={{ textAlign: 'center', marginTop: '3rem', color: '#764ba2' }}>Cargando información...</h2>;
+  
+  if (!usuario) return (
+    <div style={{ textAlign: 'center', marginTop: '4rem' }}>
+      <h2 style={{ color: '#ef4444', marginBottom: '1rem' }}>No hay sesión activa</h2>
+      <button onClick={() => navigate('/login')} className="btn btn-primary">Ir al Login</button>
+    </div>
+  );
+
+  const inicial = usuario.nombre_completo ? usuario.nombre_completo.charAt(0).toUpperCase() : 'U';
 
   return (
-    <div className="login-container">
-      <div className="login-card" style={{ maxWidth: '600px', textAlign: 'left' }}>
-        <h2 style={{ textAlign: 'center' }}>Mi Perfil</h2>
-        <p className="login-subtitle" style={{ textAlign: 'center' }}>Bienvenido de nuevo, {usuario.nombre_completo}</p>
-        
-        <div style={{ display: 'grid', gap: '1rem', marginTop: '1.5rem' }}>
-          <div>
-            <strong style={{ color: '#666' }}>Nombre de Usuario:</strong>
-            <p style={{ margin: '0.2rem 0' }}>@{usuario.username}</p>
-          </div>
-          <div>
-            <strong style={{ color: '#666' }}>Correo / Teléfono:</strong>
-            <p style={{ margin: '0.2rem 0' }}>{usuario.contacto}</p>
-          </div>
-          <div>
-            <strong style={{ color: '#666' }}>Ubicación:</strong>
-            <p style={{ margin: '0.2rem 0' }}>{usuario.ciudad}, {usuario.pais}</p>
-          </div>
-          <div>
-            <strong style={{ color: '#666' }}>Dirección de Envío:</strong>
-            <p style={{ margin: '0.2rem 0' }}>{usuario.calle} #{usuario.numero_ext}, Col. {usuario.colonia}, C.P. {usuario.codigo_postal}</p>
-          </div>
+    <div className="profile-dashboard">
+      <div className="profile-grid">
+        <div className="profile-card profile-info">
+          <div className="profile-avatar">{inicial}</div>
+          <h3>{usuario.nombre_completo}</h3>
+          <p>@{usuario.username}</p>
+          
+          <div className="info-row"><span className="info-icon">📧</span> {usuario.contacto}</div>
+          <div className="info-row"><span className="info-icon">📍</span> {usuario.ciudad}, {usuario.pais}</div>
+          
+          <button onClick={handleLogout} className="btn btn-secondary" style={{ width: '100%', marginTop: '1.5rem', border: '2px solid #ef4444', color: '#ef4444', background: 'transparent' }}>
+            Cerrar Sesión Segura
+          </button>
         </div>
 
-        <button className="btn-submit" style={{ marginTop: '2rem', background: '#ef4444' }} onClick={() => window.location.href = '/login'}>
-          Cerrar Sesión
-        </button>
+        <div className="profile-card">
+          <h4 className="section-title">📦 Dirección de Envío</h4>
+          <div className="address-box">
+            {usuario.calle ? (
+              <><strong>{usuario.calle} #{usuario.numero_ext}</strong><br />Colonia: {usuario.colonia}<br />C.P: {usuario.codigo_postal}<br />{usuario.ciudad}, {usuario.pais}</>
+            ) : <span>No has registrado una dirección de envío aún.</span>}
+          </div>
+          <h4 className="section-title" style={{ marginTop: '2rem' }}>🛒 Últimas Compras</h4>
+          <div className="address-box" style={{ textAlign: 'center', color: '#999' }}>No hay compras recientes.</div>
+        </div>
       </div>
     </div>
   );

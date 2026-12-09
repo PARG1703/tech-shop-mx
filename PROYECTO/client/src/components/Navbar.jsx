@@ -1,23 +1,24 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 const Navbar = () => {
   const [usuario, setUsuario] = useState(null);
+  const [rol, setRol] = useState(null); // <-- NUEVO ESTADO
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Verificamos el estado de sesión al cargar el componente
   useEffect(() => {
-    const userLogueado = localStorage.getItem('usuarioTechShop');
-    if (userLogueado) {
-      setUsuario(userLogueado);
-    }
-  }, []);
+    setUsuario(localStorage.getItem('usuarioTechShop'));
+    setRol(localStorage.getItem('rolTechShop')); // <-- LEEMOS EL ROL
+  }, [location.pathname]);
 
   const handleLogout = () => {
-    localStorage.removeItem('usuarioTechShop'); // Borramos la sesión
-    setUsuario(null); // Actualizamos el estado visual
-    navigate('/'); // Redirigimos al inicio
-    window.location.reload(); // Recargamos para limpiar cualquier estado residual
+    localStorage.removeItem('usuarioTechShop');
+    localStorage.removeItem('rolTechShop'); // <-- LIMPIAMOS EL ROL
+    setUsuario(null);
+    setRol(null);
+    navigate('/');
+    window.location.reload(); 
   };
 
   return (
@@ -25,13 +26,29 @@ const Navbar = () => {
       <div className="header-content">
         <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
           <h1>Tech Shop MX</h1>
-          <p>Tu tecnología en manos expertas</p>
         </Link>
         
         <nav className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
           {usuario ? (
-            // Si hay usuario logueado
             <>
+            {/* BOTONES SOLO PARA ADMINS */}
+      {rol === 'admin' && (
+     <>
+        <Link to="/admin" className="btn btn-primary" style={{ background: '#10b981', color: 'white' }}>
+            Reparaciones
+        </Link>
+        <Link to="/admin/productos" className="btn btn-primary" style={{ background: '#764ba2', color: 'white' }}>
+            Productos
+        </Link>
+        <Link to="/admin/personal" className="btn btn-primary" style={{ background: '#3b82f6', color: 'white' }}>
+            Personal
+        </Link>
+        <Link to="/admin/compras" className="btn btn-primary" style={{ background: '#f59e0b', color: 'white' }}>
+            Ventas
+        </Link>
+    </>
+    )}
+              
               <Link to="/perfil" className="btn btn-secondary" style={{ border: 'none' }}>
                 Hola, {usuario}
               </Link>
@@ -41,7 +58,6 @@ const Navbar = () => {
               </button>
             </>
           ) : (
-            // Si NO hay usuario logueado
             <>
               <Link to="/login" className="btn btn-secondary">Iniciar Sesión</Link>
               <Link to="/catalogo" className="btn btn-primary">Ver Catálogo</Link>

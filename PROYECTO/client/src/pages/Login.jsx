@@ -9,25 +9,31 @@ const Login = () => {
   const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault(); // DETIENE LA RECARGA NATIVA DE HTML
     setError(null);
     setCargando(true);
 
     try {
-      const respuesta = await api.post('/login', {
-        identificador,
-        password
-      });
+      // Petición al backend
+      const respuesta = await api.post('/login', { identificador, password });
       
-      localStorage.setItem('usuarioTechShop', 'AdminTest'); 
+      // Guardamos los datos en el navegador
+      localStorage.setItem('usuarioTechShop', respuesta.data.user); 
+      localStorage.setItem('rolTechShop', respuesta.data.rol);
+      
+      // Redirigimos al inicio
       navigate('/'); 
+
     } catch (err) {
+      // Si el backend responde con error (401) o hay un fallo de red
+      console.error("Error de autenticación:", err);
       setError("Credenciales incorrectas o error de servidor.");
     } finally {
+      // Pase lo que pase, apagamos el estado de carga
       setCargando(false);
     }
-  };
+  }; 
 
   return (
     <div className="login-container">

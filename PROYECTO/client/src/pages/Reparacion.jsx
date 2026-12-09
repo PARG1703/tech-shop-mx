@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import { Link } from 'react-router-dom';
 
 const Reparacion = () => {
+  // 1. Todos los estados van ADENTRO del componente
   const [formData, setFormData] = useState({
     tipo_dispositivo: '',
     modelo: '',
@@ -12,9 +13,28 @@ const Reparacion = () => {
   const [orderId, setOrderId] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  
+  // Estados para la imagen
+  const [archivo, setArchivo] = useState(null);
+  const [preview, setPreview] = useState(null);
 
+  // 2. Esta función es SOLO para textos y selects
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  // 3. Esta función es SOLO para la imagen
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setArchivo(file);
+      setPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setArchivo(null);
+    setPreview(null);
   };
 
   const handleSubmit = async (e) => {
@@ -23,9 +43,8 @@ const Reparacion = () => {
     setError(null);
 
     try {
-      // Enviamos los datos al backend
+      // Enviamos los datos de texto al backend
       const respuesta = await api.post('/solicitar-reparacion', formData);
-      
       setOrderId(respuesta.data.id);
       setEnviado(true);
     } catch (err) {
@@ -99,11 +118,26 @@ const Reparacion = () => {
 
           <div className="form-group">
             <label>Evidencia (Fotos del daño):</label>
-            <div className="file-upload">
-              <p>📷 Haz clic para subir imágenes (Máximo 5 fotos)</p>
-              {/* Nota: Por ahora es visual, no procesamos el archivo en el mock */}
-              <input type="file" multiple accept="image/*" />
-            </div>
+            
+            {!preview ? (
+              <div className="file-upload">
+                <p>📷 Haz clic para subir una imagen</p>
+                {/* Aquí usamos handleFileChange correctamente */}
+                <input type="file" accept="image/*" onChange={handleFileChange} />
+              </div>
+            ) : (
+              <div style={{ textAlign: 'center', marginTop: '1rem', background: '#f4f4f4', padding: '1rem', borderRadius: '8px' }}>
+                <img src={preview} alt="Vista previa" style={{ maxWidth: '100%', maxHeight: '200px', borderRadius: '8px', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }} />
+                <br />
+                <button 
+                  type="button" 
+                  onClick={handleRemoveImage} 
+                  style={{ marginTop: '10px', background: '#ef4444', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
+                >
+                  ❌ Eliminar Imagen
+                </button>
+              </div>
+            )}
           </div>
 
           <button type="submit" className="btn-submit" disabled={cargando}>
